@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hive Merge</title>
+<meta name="claude:search" content="Hive Merge is a hexagon puzzle game similar to 2048. Swipe in six directions to merge matching tiles on a honeycomb board.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--h:190;color-scheme:dark}
+html{background:hsl(var(--h) 55% 11%)}
+body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,sans-serif;text-align:center;background:radial-gradient(circle at 50% 35%,hsl(var(--h) 70% 45%/.45),transparent 70%)}
+main{max-width:420px;margin:auto;padding:16px}
+h1{margin:0;font-size:2.4rem;letter-spacing:-.03em;text-shadow:0 0 18px hsl(var(--h) 90% 65%)}
+.bar{display:flex;gap:10px;margin:12px 0;font-weight:800;font-size:1.15rem}
+.bar span{flex:1;padding:10px;border-radius:14px;background:#ffffff18}
+svg{width:100%;touch-action:none;user-select:none;overflow:visible}
+button{font:800 .95rem system-ui;color:#fff;padding:12px 16px;margin:4px;border:0;border-radius:14px;background:hsl(var(--h) 65% 38%);box-shadow:0 4px 0 hsl(var(--h) 70% 22%);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 hsl(var(--h) 70% 22%)}
+button[aria-pressed=true]{background:#d92d5b}
+button:disabled{opacity:.4}
+.bar{font-size:.95rem!important}
+#db{white-space:pre-line}
+#msg{min-height:2.6em;font-weight:700}
+header{display:flex;justify-content:space-between;align-items:center;position:relative}
+h1{font-size:1.9rem}
+#dots{background:#ffffff18;box-shadow:none;font-size:1.4rem;width:46px;padding:8px;margin:0}
+#menu{position:absolute;right:0;top:52px;z-index:5;background:#14202bf5;border-radius:14px;padding:6px;min-width:200px}
+#menu[hidden]{display:none}
+#menu button{display:block;width:100%;margin:0;background:none;box-shadow:none;text-align:left;font-weight:600}
+dialog{max-width:300px;border:0;border-radius:18px;background:#14202b;color:#fff;line-height:1.5}
+dialog::backdrop{background:#000a}
+#screen{position:fixed;inset:0;z-index:4;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 16px 24px;background:hsl(var(--h) 55% 11%)}
+#screen[hidden]{display:none}
+#screen>div{max-width:380px;margin:auto}
+#screen .wide{display:block;width:100%;margin:12px 0;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid button{margin:0}
+#home{display:block;padding:8px 12px}
+#screen.home{background:radial-gradient(circle at 50% 18%,hsl(var(--h) 80% 34%),hsl(calc(var(--h) + 70) 55% 11%) 65%)}
+.home h1{font-size:3.2rem;margin:4px 0;background:linear-gradient(#fff,#ffd45e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.hero{display:block;width:180px;margin:0 auto;overflow:visible}
+.hero g{animation:bob 2.4s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-.18px)}}
+.pill{display:inline-block;padding:6px 18px;border-radius:30px;background:#0006;color:#ffd45e;font-weight:800}
+#screen .play{width:100%;margin:14px 0;padding:18px;font-size:1.4rem;background:linear-gradient(#ffd45e,#ff8a2b);color:#3b1700;box-shadow:0 6px 0 #a84a00}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#screen .tiles button{margin:0;padding:10px 6px;font-size:1rem;background:hsl(var(--c) 70% 45%);box-shadow:0 5px 0 hsl(var(--c) 70% 27%)}
+.tiles i{display:block;font-style:normal;font-size:1.7rem}
+@media(prefers-reduced-motion:reduce){.hero g{animation:none}}
+#screen.settings{background:radial-gradient(circle at 50% 0,hsl(var(--h) 80% 32%),hsl(calc(var(--h) + 70) 55% 11%) 70%)}
+#screen .row{display:flex;align-items:center;gap:14px;width:100%;margin:12px 0;padding:14px;text-align:left;font-size:1.05rem;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff26}
+.row i{font-style:normal;font-size:1.4rem;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:hsl(var(--c) 75% 48%)}
+.row span{flex:1}
+.row em{font-style:normal;opacity:.6;font-size:1.6rem}
+.sw{width:52px;height:30px;border-radius:30px;background:#ffffff33;position:relative;transition:background .2s}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw.on{background:#2ecc71}
+.sw.on:after{transform:translateX(22px)}
+#screen{background:radial-gradient(circle at 50% 0,hsl(var(--h) 80% 32%),hsl(calc(var(--h) + 70) 55% 11%) 70%)}
+#screen h1{color:#ffe08a}
+#screen .grid button{aspect-ratio:1/1.1;padding:4px;font-size:1.3rem;background:linear-gradient(hsl(var(--c) 80% 60%),hsl(var(--c) 75% 42%));box-shadow:0 5px 0 hsl(var(--c) 70% 25%)}
+.grid small{display:block;color:#ffe08a;font-size:.8rem}
+.card{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px;border-radius:16px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff26;text-align:left;font-weight:800}
+.card span{flex:1}
+.card button{margin:0}
+.sample{width:48px;height:52px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(135deg,hsl(var(--c) 85% 65%),hsl(calc(var(--c) + 60) 75% 40%))}
+.card b{font-size:1.5rem;width:40px;text-align:center}
+.stars{font-size:3.6rem;color:#ffd45e;margin:8px}
+.bar span{background:linear-gradient(#ffffff2e,#ffffff10);box-shadow:inset 0 0 0 1px #ffffff30}
+.bar span:last-child{color:#ffd45e}
+#msg{padding:10px;border-radius:30px;background:#0005;min-height:0}
+#undo{background:#2f80ed;box-shadow:0 4px 0 #1b4e99}
+#new{background:#f2782a;box-shadow:0 4px 0 #9c430c}
+dialog{background:linear-gradient(#2a3f66,#171c38);box-shadow:0 0 0 2px #ffd45e88}
+dialog h2{color:#ffe08a}
+#combo{position:fixed;left:0;right:0;top:42%;z-index:3;pointer-events:none;font:900 2.4rem system-ui;color:#ffd45e;text-shadow:0 3px 8px #000;opacity:0}
+#swap[aria-pressed=true]{background:#d92d5b}
+#ad{position:fixed;inset:0;z-index:9;background:#000e;display:grid;place-items:center}
+#ad[hidden]{display:none}
+#adt{font-size:2rem;font-weight:900}
+</style>
+</head>
+<body>
+<main>
+<div id="screen"></div><div id="combo"></div><div id="ad" hidden><div><p>Test ad (no real ad yet)</p><p id="adt"></p><button id="adx">Close, no reward</button></div></div>
+<button id="home">‹ Home</button>
+<header><h1>Hive Merge</h1><button id="dots" aria-label="Menu" aria-expanded="false">⋮</button>
+<nav id="menu" hidden><button id="snd"></button><button id="vib"></button><button data-page="how">How to play</button><button data-page="privacy">Privacy policy</button><button data-page="about">About game</button></nav></header>
+<dialog id="dlg"><h2 id="dt"></h2><p id="db"></p><form method="dialog"><button>Close</button></form></dialog>
+<div class="bar"><span id="score"></span><span id="best"></span><span id="gold"></span></div>
+<svg id="board" viewBox="-4.5 -4.1 9 8.2" role="img" aria-label="Game board"></svg>
+<p id="msg" aria-live="polite"></p>
+<button id="undo">Undo</button><button id="shuf">🔀 30</button><button id="swap">🔁 40</button><button id="new">New game</button>
+</main>
+<script>
+const DIRS=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+const cells=[];
+for(let r=-2;r<=2;r++)for(let q=-2;q<=2;q++)if(Math.abs(q+r)<=2)cells.push([q,r]);
+const key=(q,r)=>q+','+r, has=new Set(cells.map(c=>key(...c)));
+const $=id=>document.getElementById(id);
+let tiles,score,best=0;
+try{best=+localStorage.getItem('hive-best')||0}catch(e){}
+
+let ac,mute=false,prev=null;
+function audio(){
+  try{
+    if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
+      const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start()}
+    if(ac.state!=='running')ac.resume();
+  }catch(e){}
+  return ac;
+}
+['pointerdown','pointerup','touchend','click','keydown'].forEach(v=>addEventListener(v,audio,true));
+function tone(f,dur=.12,type='sine',delay=0){
+  if(mute)return;
+  try{
+    if(!audio())return;
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+    o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pos=k=>{const [q,r]=k.split(',').map(Number);return[Math.sqrt(3)*(q+r/2),1.5*r]};
+const theme=h=>document.documentElement.style.setProperty('--h',h);
+function animate(moves,merged,born){
+  if(calm)return;
+  for(const g of $('board').querySelectorAll('.t')){
+    const k=g.dataset.t,[x,y]=pos(k),m=merged.includes(k);
+    let ox=0,oy=0,vx=0,vy=0,sc=k===born?0:1,vs=0,hit=false,wait=k===born?.05:0,age=0,last;
+    if(moves[k]){const [a,b]=pos(moves[k]);ox=a-x;oy=b-y}
+    if(!moves[k]&&k!==born)continue;
+    const dist=Math.hypot(ox,oy),ux=dist?-ox/dist:0,uy=dist?-oy/dist:0;
+    const paint=(sx,sy)=>g.setAttribute('transform',`translate(${x+ox} ${y+oy}) scale(${sx} ${sy}) translate(${-x} ${-y})`);
+    paint(sc,sc);
+    const step=now=>{
+      if(!g.isConnected)return;
+      let dt=last?Math.min((now-last)/1000,.032):.016;last=now;age+=dt;
+      if(age>wait)for(let i=0,h=dt/4;i<4;i++){
+        vx+=(-900*ox-55*vx)*h;vy+=(-420*oy-28*vy)*h;ox+=vx*h;oy+=vy*h;
+        vs+=(-700*(sc-1)-34*vs)*h;sc+=vs*h;
+        if(m&&!hit&&Math.hypot(ox,oy)<.15){hit=true;vs+=7;burst(x,y,ux,uy)}
+      }
+      const squash=Math.max(-.15,Math.min(.15,Math.hypot(vx,vy)*.012));
+      const hor=Math.abs(ux)>Math.abs(uy);
+      paint(sc*(1+(hor?squash:-squash)),sc*(1+(hor?-squash:squash)));
+      if(age<.4)requestAnimationFrame(step);else g.removeAttribute('transform');
+    };
+    requestAnimationFrame(step);
+  }
+}
+function burst(x,y,ux=0,uy=0){
+  const bits=Array.from({length:6},()=>{
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle'),a=Math.random()*6.28,v=3+Math.random()*5;
+    c.setAttribute('r',.05+Math.random()*.09);c.setAttribute('fill',`hsl(${Math.random()*360} 90% 75%)`);
+    $('board').append(c);
+    return{c,x,y,vx:Math.cos(a)*v+ux*3,vy:Math.sin(a)*v+uy*3-3};
+  });
+  let age=0,last;
+  const step=now=>{
+    const dt=last?Math.min((now-last)/1000,.032):.016;last=now;age+=dt;
+    for(const p of bits){
+      p.vy+=18*dt;p.vx*=1-1.5*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+      p.c.setAttribute('cx',p.x);p.c.setAttribute('cy',p.y);p.c.setAttribute('opacity',Math.max(0,1-age/.7));
+    }
+    if(age<.7)requestAnimationFrame(step);else bits.forEach(p=>p.c.remove());
+  };
+  requestAnimationFrame(step);
+}
+function lines(d){
+  const [dq,dr]=DIRS[d];
+  return cells.filter(([q,r])=>!has.has(key(q+dq,r+dr))).map(([q,r])=>{
+    const l=[];
+    while(has.has(key(q,r))){l.push(key(q,r));q-=dq;r-=dr}
+    return l;
+  });
+}
+function slide(d,board){
+  const out={},moves={},merged=[];let gained=0,moved=false,top=0;
+  for(const l of lines(d)){
+    const src=l.filter(k=>board[k]),v=src.map(k=>board[k]),res=[];
+    for(let i=0;i<v.length;i++){
+      const to=l[res.length];moves[to]=src[i];
+      if(v[i]===v[i+1]){const n=v[i]*2;res.push(n);gained+=n;if(n>=64)moves[to]=src[i+1];merged.push(to);top=Math.max(top,n);i++}
+      else res.push(v[i]);
+    }
+    l.forEach((k,i)=>{if(res[i])out[k]=res[i];if(res[i]!==board[k])moved=true});
+  }
+  return{out,gained,moved,moves,merged,top};
+}
+let timer,daily=false,seed=null,gid=0,lv=0,moves=0,ended=false;
+const BANDS=[[1,32],[9,64],[21,128],[41,256],[71,512],[101,0]];
+const LEVELS=Array.from({length:100},(_,i)=>{const b=BANDS.findIndex(x=>x[0]>i+1)-1,[from,t]=BANDS[b],step=(i+1-from)/(BANDS[b+1][0]-from);return{t,m:Math.round(t/2.2*(1.9-.55*step))}});
+const THEMES=[['Ocean',190,0],['Forest',130,50],['Sunset',15,100],['Candy',310,150]];
+const base=()=>THEMES[store.get('hive-theme',0)][1];
+const gold=()=>store.get('hive-gold',0);
+const GOAL=256,REWARD=50;
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const bestKey=()=>daily?'hive-daily-'+today():'hive-best';
+const saveKey=()=>daily?'hive-save-d':'hive-save-n';
+function rnd(){
+  if(seed===null)return Math.random();
+  seed=(seed+0x6D2B79F5)|0;
+  let t=Math.imul(seed^seed>>>15,1|seed);
+  t^=t+Math.imul(t^t>>>7,61|t);
+  return((t^t>>>14)>>>0)/4294967296;
+}
+function done(){return store.get('hive-done','')===today()}
+function show(t,b){$('dt').textContent=t;$('db').textContent=b;if(!$('dlg').open)$('dlg').showModal()}
+function load(){
+  closeAd();
+  clearTimeout(timer);$('menu').hidden=true;
+  if(lv){reset();return}
+  ended=false;
+  best=store.get(bestKey(),0);prev=null;theme(base());
+  const g=store.get(saveKey(),null);
+  if(g&&g.tiles&&(!daily||g.date===today())){({tiles,score,seed}=g);gid=g.gid||Date.now();left=g.left??3;draw()}else reset();
+}
+let pick=null,left=3,adTimer;
+// Replace only this function with a real rewarded ad (AdMob); call done() only when the reward is earned.
+function showAd(done){
+  if(AdMob){realAd(done);return}
+  let n=5;$('ad').hidden=false;$('adt').textContent='Reward in '+n;
+  adTimer=setInterval(()=>{if(--n>0)$('adt').textContent='Reward in '+n;else{closeAd();done()}},1000);
+}
+function closeAd(){clearInterval(adTimer);$('ad').hidden=true}
+const blocked=()=>lv>=5&&lv%2===0&&lv<=70;
+function block(){has.add('0,0');if(blocked())has.delete('0,0')}
+function spawn(){
+  const free=cells.map(c=>key(...c)).filter(k=>has.has(k)&&!tiles[k]);
+  if(!free.length)return;
+  const k=free[rnd()*free.length|0];tiles[k]=rnd()<.9?2:4;return k;
+}
+function move(d){
+  if(!$('ad').hidden||$('dlg').open||!$('screen').hidden||ended||daily&&done())return;
+  $('menu').hidden=true;
+  const s=slide(d,tiles);
+  if(!s.moved)return;
+  prev={tiles:{...tiles},score,seed,moves};
+  if(lv)moves--;
+  tiles=s.out;score+=s.gained;const born=spawn();
+  if(s.top){buzz(30);const n=Math.log2(s.top);theme((base()+n*38)%360);tone(440*2**(n/8),.18,'triangle');tone(660*2**(n/8),.2,'sine',.07);}
+  else tone(420,.1,'triangle');
+  draw();animate(s.moves,s.merged,born);
+  if(s.merged.length>1){const c=$('combo');c.textContent='Combo x'+s.merged.length;c.animate([{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1.2)'},{opacity:0,transform:'translateY(-40px)'}],800);
+    store.set('hive-combo',Math.max(s.merged.length,store.get('hive-combo',0)));tone(990,.3,'triangle',.1)}
+}
+function draw(){
+  if(!lv&&score>best){best=score;try{localStorage.setItem(bestKey(),best)}catch(e){}}
+  $('board').innerHTML=cells.map(([q,r])=>{
+    const k=key(q,r),v=tiles[k],x=Math.sqrt(3)*(q+r/2),y=1.5*r;
+    const p=[0,1,2,3,4,5].map(i=>{const a=(60*i-90)*Math.PI/180;return(x+.95*Math.cos(a))+','+(y+.95*Math.sin(a))}).join(' ');
+    const n=v?Math.log2(v):0;
+    const fill=`hsl(${(175+n*32)%360} 75% ${n<4?70:48}%)`;
+    const hex=`<polygon points="${p}" fill="#ffffff16" stroke="#ffffff30" stroke-width=".05"/>`;
+    if(!has.has(k))return`<g data-k="${k}"><polygon points="${p}" fill="#000a"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size=".7">🪨</text></g>`;
+    if(!v)return`<g data-k="${k}">${hex}</g>`;
+    return`<g data-k="${k}">${hex}<g class="t" data-t="${k}"><polygon points="${p}" fill="${fill}"/><polygon points="${p}" fill="none" stroke="#fff8" stroke-width=".1" transform="translate(${x*.14} ${y*.14}) scale(.86)"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${v>999?.5:.72}" font-weight="900" fill="${n<4?'#102524':'#fff'}">${v}</text></g></g>`;
+  }).join('');
+  $('board').querySelectorAll('g[data-k]').forEach(g=>{const t=g.querySelector('.t');if(t){const w=document.createElementNS(g.namespaceURI,'g');w.dataset.k=g.dataset.k;w.append(t);$('board').append(w)}});
+  $('score').textContent='Score '+score;
+  $('best').textContent=lv?'Moves '+moves:'Best '+best;
+  if(!lv)store.set(saveKey(),{tiles,score,seed,gid,left,date:today()});
+  const top=Math.max(0,...Object.values(tiles));
+  if(top>store.get('hive-top',0))store.set('hive-top',top);
+  const goal=Math.max(128,top*2);
+  if(!lv&&score>0){
+    const list=store.get('hive-board',[]).filter(e=>e.id!==gid);
+    list.push({id:gid,score,date:today(),daily});
+    store.set('hive-board',list.sort((a,b)=>b.score-a.score).slice(0,10));
+  }
+  if(daily&&!done()&&top>=GOAL){
+    store.set('hive-done',today());store.set('hive-gold',store.get('hive-gold',0)+REWARD);
+    [523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',i*.12));buzz(200);
+    show('Challenge complete!',`You made ${GOAL} and won ${REWARD} gold. Come back tomorrow for a new one.`);
+  }
+  const stuckNow=DIRS.every((_,d)=>!slide(d,tiles).moved);
+  if(lv&&!ended){
+    const L=LEVELS[lv-1];
+    if(top>=L.t){ended=true;
+      const stars=moves>=L.m*.25?3:moves>=L.m*.1?2:1,st=store.get('hive-stars',{});
+      if(!st[lv])store.set('hive-gold',gold()+10);
+      st[lv]=Math.max(st[lv]||0,stars);store.set('hive-stars',st);tone(1047,.4,'triangle');
+      timer=setTimeout(()=>result(true,stars),600);
+    }else if(moves<=0||stuckNow){ended=true;tone(200,.5,'sawtooth');timer=setTimeout(()=>result(false),600)}
+  }
+  const over=daily&&done()||ended;
+  $('gold').textContent='Gold '+gold();
+  $('shuf').disabled=over||gold()<30;$('swap').disabled=over||gold()<40;$('swap').setAttribute('aria-pressed',pick!==null);
+  $('undo').disabled=!prev||over;
+  $('undo').textContent=left>0?`Undo (${left})`:'📺 Ad: 1 undo';
+  $('new').disabled=daily&&done();
+  $('new').textContent=lv?'Restart':'New game';
+  const stuck=DIRS.every((_,d)=>!slide(d,tiles).moved);
+  $('msg').textContent=lv?`Level ${lv}: make ${LEVELS[lv-1].t}`:over?'Daily challenge complete. Come back tomorrow.':stuck?'Game over. Start a new game.':daily?'Daily challenge: make '+GOAL+' to win '+REWARD+' gold':'Goal: make '+goal;
+}
+function reset(){left=3;tiles={};score=0;gid=Date.now();ended=false;pick=null;block();if(lv)moves=LEVELS[lv-1].m+(blocked()?Math.round(LEVELS[lv-1].m*.4):0);seed=daily?+today().replace(/-/g,''):null;store.set('hive-games',store.get('hive-games',0)+1);prev=null;theme(base());spawn();spawn();draw()}
+
+let start;
+$('board').addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY];
+});
+const swipe=e=>{
+  if(!start)return;
+  const dx=e.clientX-start[0],dy=e.clientY-start[1];
+  if(Math.hypot(dx,dy)<20)return;
+  start=null;move((Math.round(Math.atan2(dy,dx)/(Math.PI/3))+6)%6);
+};
+addEventListener('pointermove',swipe);
+addEventListener('pointerup',e=>{swipe(e);start=null});
+addEventListener('pointercancel',()=>start=null);
+addEventListener('keydown',e=>{
+  const d={d:0,x:1,z:2,a:3,w:4,e:5,arrowright:0,arrowleft:3}[e.key.toLowerCase()];
+  if(d!==undefined){e.preventDefault();move(d)}
+});
+$('new').onclick=()=>{reset();tone(520)};
+function undo(){({tiles,score,seed,moves}=prev);prev=null;tone(300);draw()}
+$('undo').onclick=()=>{if(!prev)return;if(left>0){left--;undo()}else showAd(undo)};
+$('adx').onclick=closeAd;
+let vib=true;
+const buzz=ms=>{if(vib&&navigator.vibrate)navigator.vibrate(ms)};
+const labels=()=>{$('snd').textContent='Sound: '+(mute?'Off':'On');$('vib').textContent='Vibration: '+(navigator.vibrate?(vib?'On':'Off'):'Not supported')};
+try{mute=localStorage.getItem('hive-mute')==='1';vib=localStorage.getItem('hive-vib')!=='0'}catch(e){}
+const save=(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch(e){}};
+$('dots').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('dots').setAttribute('aria-expanded',!$('menu').hidden)};
+$('snd').onclick=()=>{mute=!mute;save('hive-mute',mute);labels();tone(600)};
+$('vib').onclick=()=>{vib=!vib;save('hive-vib',vib);labels();buzz(60)};
+const PAGES={how:['How to play','Swipe in any of 6 directions. Matching tiles merge and double. The game ends when no move is possible. Keyboard: A, D, W, E, Z, X.'],
+privacy:['Privacy policy','Hive Merge asks for no account. Your game, scores and settings stay on this device. The Android app shows rewarded ads through Google AdMob, which may collect device identifiers, approximate location and ad interaction data as described in Google’s privacy policy.'],
+about:['About game','Hive Merge is a 2048-style puzzle on a honeycomb board. Version 1.0.']};
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{[$('dt').textContent,$('db').textContent]=PAGES[b.dataset.page];$('menu').hidden=true;$('dlg').showModal()});
+function screen(title,html,acts){
+  $('screen').hidden=false;$('screen').className=title==='Hive Merge'?'home':title==='Settings'?'settings':'';$('menu').hidden=true;
+  $('screen').innerHTML=`<div><h1>${title}</h1>${html}</div>`;
+  $('screen').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{tone(600,.08);acts(b.dataset.a)});
+}
+const btn=(a,t,off)=>`<button class="wide" data-a="${a}" ${off?'disabled':''}>${t}</button>`;
+function play(l,d){if(!store.get('hive-tut',0)){tutorial(()=>play(l,d));return}lv=l;daily=d;$('screen').hidden=true;load()}
+function home(){
+  clearTimeout(timer);
+  if(reward())return;
+  theme(base());
+  const st=store.get('hive-stars',{});
+  let n=1;while(st[n]&&n<LEVELS.length)n++;
+  const hero=[[0,0,2048,45],[-1.73,0,8,265],[1.73,0,32,335],[-.87,-1.5,2,200],[.87,-1.5,4,230],[-.87,1.5,128,150],[.87,1.5,512,15]].map(([x,y,v,h],i)=>{
+    const p=[0,1,2,3,4,5].map(j=>{const a=(60*j-90)*Math.PI/180;return(x+.95*Math.cos(a))+','+(y+.95*Math.sin(a))}).join(' ');
+    return`<g style="animation-delay:-${i*.4}s"><polygon points="${p}" fill="hsl(${h} 80% 55%)" stroke="#fff9" stroke-width=".08"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="900" font-size="${v>999?.55:.7}">${v}</text></g>`;
+  }).join('');
+  const card=(a,c,i,t)=>`<button data-a="${a}" style="--c:${c}"><i>${i}</i>${t}</button>`;
+  screen('Hive Merge',`<svg class="hero" viewBox="-2.8 -2.6 5.6 5.2" aria-hidden="true">${hero}</svg><span class="pill">🪙 ${gold()} gold</span><button class="play" data-a="play">▶ Play level ${n}</button><div class="tiles">${card('levels',265,'🗺️','Levels')}${card('endless',190,'♾️','Endless')}${card('daily',340,'📅','Daily')}${card('shop',130,'🛒','Shop')}${card('lead',35,'🏆','Leaderboard')}${card('set',220,'⚙️','Settings')}${card('award',290,'🏅','Achievements')}</div>`,a=>{
+    if(a==='play')play(n,false);else if(a==='levels')levels();else if(a==='endless')play(0,false);else if(a==='daily')play(0,true);
+    else if(a==='shop')shop();else if(a==='lead')leaders();else if(a==='award')awards();else settings();
+  });
+}
+function settings(){
+  const row=(a,c,i,t,end,extra='')=>`<button class="row" data-a="${a}" style="--c:${c}" ${extra}><i>${i}</i><span>${t}</span>${end}</button>`;
+  const toggle=(a,c,i,t,on,off)=>row(a,c,i,off?t+' (not supported)':t,`<b class="sw${on?' on':''}"></b>`,`role="switch" aria-checked="${on}" ${off?'disabled':''}`);
+  const next='<em>›</em>';
+  screen('Settings',toggle('snd',190,'🔊','Sound',!mute)+toggle('vib',280,'📳','Vibration',vib&&!!navigator.vibrate,!navigator.vibrate)+row('music',220,'🎵','Music',`<b class="sw${music?' on':''}"></b>`)+row('how',35,'🎮','How to play',next)+row('privacy',130,'🔒','Privacy policy',next)+row('about',340,'🐝','About game',next)+btn('back','‹ Back'),a=>{
+    if(a==='back')home();
+    else if(a==='music'){setMusic(!music);settings()}
+    else if(a==='snd'||a==='vib'){$(a).onclick();settings()}
+    else show(...PAGES[a]);
+  });
+}
+function levels(){
+  const st=store.get('hive-stars',{}),total=Object.values(st).reduce((a,b)=>a+b,0);
+  screen('Levels',`<span class="pill">⭐ ${total} / ${LEVELS.length*3}</span><p></p><div class="grid">`+LEVELS.map((_,i)=>{const n=i+1,locked=n>1&&!st[n-1],c=[130,195,265,330,25][i/20|0];return`<button data-a="${n}" style="--c:${c}" ${locked?'disabled':''}>${locked?'🔒':n}<small>${'★'.repeat(st[n]||0)||'&nbsp;'}</small></button>`}).join('')+'</div>'+btn(0,'‹ Back'),a=>+a?play(+a,false):home());
+  let cur=1;while(st[cur]&&cur<LEVELS.length)cur++;
+  $('screen').querySelector(`[data-a="${cur}"]`)?.scrollIntoView?.({block:'center'});
+}
+function result(win,stars){
+  if(!lv||!ended)return;
+  const next=win&&lv<LEVELS.length;
+  screen(win?'Level complete':'Level failed',`<p class="stars">${win?'★'.repeat(stars)+'☆'.repeat(3-stars):'💔'}</p><span class="pill">🪙 ${gold()} gold</span>`+(next?btn('next','Next level'):'')+(win?'':btn('more','10 more moves (30 gold)',gold()<30||moves>0))+btn('retry',win?'Play again':'Retry')+btn('levels','All levels'),a=>{
+    if(a==='next')play(lv+1,false);else if(a==='retry')play(lv,false);else if(a==='levels')levels();
+    else{store.set('hive-gold',gold()-30);moves=10;ended=false;prev=null;$('screen').hidden=true;draw()}
+  });
+}
+function shop(){
+  const own=store.get('hive-own',[0]),cur=store.get('hive-theme',0);
+  screen('Shop',`<span class="pill">🪙 ${gold()} gold</span>`+THEMES.map(([n,h,c],i)=>`<div class="card"><div class="sample" style="--c:${h}"></div><span>${n}</span><button data-a="${i}" ${i===cur||!own.includes(i)&&gold()<c?'disabled':''}>${i===cur?'✓ In use':own.includes(i)?'Use':'🪙 '+c}</button></div>`).join('')+btn('back','‹ Back'),a=>{
+    if(a==='back')return home();
+    const i=+a;
+    if(!own.includes(i)){store.set('hive-gold',gold()-THEMES[i][2]);store.set('hive-own',[...own,i])}
+    store.set('hive-theme',i);theme(base());shop();
+  });
+}
+function leaders(){
+  const l=store.get('hive-board',[]);
+  screen('Leaderboard',`<span class="pill">Highest tile: ${store.get('hive-top',0)}</span><p>Top scores on this device</p>`+(l.map((e,i)=>`<div class="card"><b>${['🥇','🥈','🥉'][i]||i+1}</b><span>${e.score}</span><small>${e.daily?'Daily, ':''}${e.date}</small></div>`).join('')||'<div class="card"><b>🐝</b><span>No scores yet. Play Endless or Daily.</span></div>')+btn('back','‹ Back'),home);
+}
+$('home').onclick=home;
+addEventListener('pointerdown',e=>{if(!e.target.closest('#menu,#dots'))$('menu').hidden=true});
+$('shuf').onclick=()=>{
+  const ks=cells.map(c=>key(...c)).filter(k=>has.has(k)),v=ks.map(k=>tiles[k]);
+  for(let i=v.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[v[i],v[j]]=[v[j],v[i]]}
+  tiles={};ks.forEach((k,i)=>{if(v[i])tiles[k]=v[i]});
+  store.set('hive-gold',gold()-30);prev=null;pick=null;tone(700,.3,'sawtooth');draw();
+};
+$('swap').onclick=()=>{pick=pick===null?'':null;draw();if(pick==='')$('msg').textContent='Tap two tiles to swap them.'};
+$('board').addEventListener('click',e=>{
+  const g=e.target.closest('g[data-k]');if(pick===null||!g||!tiles[g.dataset.k])return;
+  const k=g.dataset.k;
+  if(!pick){pick=k;$('msg').textContent='Now tap the second tile.';return}
+  if(k===pick)return;
+  [tiles[pick],tiles[k]]=[tiles[k],tiles[pick]];pick=null;prev=null;store.set('hive-gold',gold()-40);tone(880,.2);draw();
+});
+let music=null,note=0;
+function setMusic(on){
+  clearInterval(music);music=null;
+  if(on)music=setInterval(()=>{if(!document.hidden)tone([262,330,392,523,392,330,294,349][note++%8],.35,'sine')},420);
+}
+const streak=()=>store.get('hive-streak',{d:'',n:0});
+function reward(){
+  const s=streak();if(s.d===today())return false;
+  const y=new Date();y.setDate(y.getDate()-1);
+  const n=s.d===y.toLocaleDateString('en-CA')?s.n+1:1,g=10+5*((n-1)%7)+(n%7===0?50:0);
+  screen('Daily reward',`<p class="stars">🎁</p><p>Day ${n} streak</p>`+btn('ok',`Claim ${g} gold`),()=>{store.set('hive-streak',{d:today(),n});store.set('hive-gold',gold()+g);home()});
+  return true;
+}
+function awards(){
+  const wins=Object.keys(store.get('hive-stars',{})).length,top=store.get('hive-top',0);
+  const A=[['First win',wins>=1],['10 levels',wins>=10],['50 levels',wins>=50],['All 100 levels',wins>=100],['Make 512',top>=512],['Make 2048',top>=2048],['Combo x3',store.get('hive-combo',0)>=3],['7 day streak',streak().n>=7]];
+  screen('Achievements',A.map(([t,ok])=>`<div class="card"><b>${ok?'🏅':'🔒'}</b><span>${t}</span></div>`).join('')+btn('back','‹ Back'),home);
+}
+function tutorial(done,i=0){
+  const T=[['👆','Swipe in 6 directions: left, right and the four diagonals.'],['➕','Two equal tiles join and double. 2 + 2 = 4.'],['🎯','Reach the target before moves run out. 🪨 rocks block the way.']];
+  screen('How to play',`<p class="stars">${T[i][0]}</p><div class="card"><span>${T[i][1]}</span></div>`+btn('n',i<2?'Next':'Start playing'),()=>{if(i<2)tutorial(done,i+1);else{store.set('hive-tut',1);done()}});
+}
+// Google's public test unit. Replace with your own Rewarded Ad Unit ID before release, and set TESTING=false.
+const AD_UNIT='ca-app-pub-3940256099942544/5224354917',TESTING=true;
+const cap=window.Capacitor,native=cap?.isNativePlatform?.();
+const AdMob=native?cap.Plugins.AdMob:null;
+let reward_cb=null,loading=false;
+async function realAd(done){
+  if(loading)return;loading=true;reward_cb=done;
+  try{await adReady;await AdMob.prepareRewardVideoAd({adId:AD_UNIT,isTesting:TESTING});await AdMob.showRewardVideoAd()}
+  catch(e){show('Ad not available','Check your internet connection and try again.')}
+  loading=false;
+}
+async function initAds(){
+  await AdMob.initialize();
+  try{const c=await AdMob.requestConsentInfo();if(c.isConsentFormAvailable&&c.status==='REQUIRED')await AdMob.showConsentForm()}catch(e){}
+  AdMob.addListener('onRewardedVideoAdReward',()=>{const f=reward_cb;reward_cb=null;loading=false;if(f)f()});
+  AdMob.addListener('onRewardedVideoAdDismissed',()=>{loading=false});
+}
+const adReady=AdMob?initAds().catch(()=>{}):null;
+if(native)cap.Plugins.App?.addListener('backButton',()=>{
+  if($('dlg').open)$('dlg').close();
+  else if(!$('menu').hidden)$('menu').hidden=true;
+  else if($('screen').hidden||$('screen').className!=='home')home();
+  else cap.Plugins.App.exitApp();
+});
+labels();
+home();
+</script>
+</body>
+</html>
